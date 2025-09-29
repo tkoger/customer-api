@@ -1,0 +1,8 @@
+{
+    "minMuleVersion": "4.3.0",
+    "javaSpecificationVersions": ["17"],
+    "secureProperties": [
+        "sfdc.password",
+        "sfdc.securityToken"
+    ]
+}

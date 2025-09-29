@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd  http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+    <http:listener-config name="api-customer-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="api-customer-config" api="resource::55434ff8-81ad-4df3-8d6f-2a31494f435b:sapi-customer-db:1.0.0:raml:zip:api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <configuration-properties file="configuration/config.yaml" doc:name="Configuration properties" doc:id="03baf7d3-e4cb-4281-a210-00b4b63b4a64" />
+    <salesforce:sfdc-config name="Salesforce_Config" doc:name="Salesforce Config" doc:id="b61c68b6-51f2-466a-9a0e-d3a40fea8b74">
+        <salesforce:basic-connection username="${sfdc.username}" password="${sfdc.password}" securityToken="${sfdc.securityToken}">
+            <reconnection>
+                <reconnect />
+            </reconnection>
+        </salesforce:basic-connection>
+    </salesforce:sfdc-config>
+    <flow name="api-customer-main">
+        <http:listener config-ref="api-customer-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="api-customer-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="api-customer-console">
+        <http:listener config-ref="api-customer-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="api-customer-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="put:\customer\(id):application\json:api-customer-config">
+        <salesforce:query doc:name="Get Account By Id" doc:id="b9281ef6-bc5f-4111-bd69-6ce0aae854c9" config-ref="Salesforce_Config" target="customer" targetValue="#[payload[0]]">
+            <salesforce:salesforce-query><![CDATA[SELECT Id
+FROM Account
+WHERE AccountNumber=':id']]></salesforce:salesforce-query>
+            <salesforce:parameters><![CDATA[#[{
+	"id" : attributes.uriParams.id
+}]]]></salesforce:parameters>
+        </salesforce:query>
+        <salesforce:update type="Account" doc:name="Update Account" doc:id="a34217ea-cd48-4b87-9378-6922b7162181" config-ref="Salesforce_Config" >
+			<salesforce:records ><![CDATA[#[%dw 2.0
+output application/java
+---
+[{
+	Id: vars.customer.Id,
+	Name: payload.name,
+	Phone: payload.phone,
+	AccountNumber: payload.userId
+}]]]]></salesforce:records>
+		</salesforce:update>
+        <try doc:name="Try" doc:id="ef87eab5-56a5-45cf-9769-365dd3450ea3">
+            <validation:is-true doc:name="Validate Response" doc:id="cd2a8780-5b72-4af6-8769-5bfb008f4cef" expression="#[payload.items[0].payload.success == true]">
+                <error-mapping sourceType="VALIDATION:INVALID_BOOLEAN" targetType="APP:BAD_REQUEST" />
+            </validation:is-true>
+            <error-handler>
+                <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="bf4b7a6b-cab3-435b-8882-33e6ab2d1a2d" type="VALIDATION:INVALID_BOOLEAN">
+                    <logger level="ERROR" doc:name="Logger" doc:id="4286bff7-f57b-4202-912f-2b4abb9f1642" message="#[output application/json --- error]" />
+                    <raise-error doc:name="Raise error" doc:id="162c5b82-19a9-4a39-8be3-2a9942423413" type="APP:CONFLICT" description="#[payload.errors[0].message]" />
+                </on-error-propagate>
+            </error-handler>
+        </try>
+    </flow>
+    <flow name="delete:\customer\(id):api-customer-config">
+        <salesforce:query doc:name="Get Account By Id" doc:id="18f4fd09-667f-47a9-9f6b-36a6c977dbfd" config-ref="Salesforce_Config">
+            <salesforce:salesforce-query><![CDATA[SELECT Id
+FROM Account
+WHERE AccountNumber=':id']]></salesforce:salesforce-query>
+            <salesforce:parameters><![CDATA[#[{
+	"id" : attributes.uriParams.id
+}]]]></salesforce:parameters>
+        </salesforce:query>
+        <validation:is-true doc:name="Validate if Customer Exists" doc:id="b130b587-6d36-4bf7-9eac-760adbd668dd" expression="#[isEmpty(payload) == false]">
+            <error-mapping sourceType="VALIDATION:INVALID_BOOLEAN" targetType="APP:BAD_REQUEST" />
+        </validation:is-true>
+        <salesforce:delete doc:name="Delete Account" doc:id="e97da113-3e51-4cc5-aa10-6b40175f4f47" config-ref="Salesforce_Config">
+            <salesforce:ids><![CDATA[#[payload map (
+    $.Id
+)]]]></salesforce:ids>
+        </salesforce:delete>
+    </flow>
+    <flow name="get:\customer\(id):api-customer-config">
+        <salesforce:query doc:name="Get Account By Id" doc:id="9d7ff5d1-81d7-4f95-9f38-1be7b5a47ce7" config-ref="Salesforce_Config">
+            <salesforce:salesforce-query><![CDATA[SELECT AccountNumber,Account_Email__c,AccountSource,Active__c,AnnualRevenue,BillingCity,BillingCountry,BillingLatitude,BillingLongitude,BillingPostalCode,BillingState,BillingStreet,CleanStatus,CreatedById,CreatedDate,CustomerPriority__c,DandbCompanyId,Description,DunsNumber,Fax,Id,Industry,IsDeleted,Jigsaw,JigsawCompanyId,LastActivityDate,LastModifiedById,LastModifiedDate,LastReferencedDate,LastViewedDate,MasterRecordId,NaicsCode,NaicsDesc,Name,NumberOfEmployees,NumberofLocations__c,OwnerId,Ownership,ParentId,Phone,PhotoUrl,Rating,SLAExpirationDate__c,SLASerialNumber__c,SLA__c,ShippingCity,ShippingCountry,ShippingLatitude,ShippingLongitude,ShippingPostalCode,ShippingState,ShippingStreet,Sic,SicDesc,Site,SystemModstamp,TickerSymbol,Tradestyle,Type,UpsellOpportunity__c,Website,YearStarted
+FROM Account
+WHERE AccountNumber=':id']]></salesforce:salesforce-query>
+            <salesforce:parameters><![CDATA[#[{
+	"id" : attributes.uriParams.id
+}]]]></salesforce:parameters>
+        </salesforce:query>
+        <validation:is-true doc:name="Is Not Empty" doc:id="a11697c2-5809-4ece-b2ed-e55ba710ec92" expression="#[isEmpty(payload) == false]">
+            <error-mapping sourceType="VALIDATION:INVALID_BOOLEAN" targetType="APP:NOT_FOUND" />
+        </validation:is-true>
+        <ee:transform doc:name="SFDC Account to JSon" doc:id="9595d421-e44d-4315-ba5f-89ad37c9876e" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	id: payload[0].AccountNumber default payload.Id,
+	email: payload[0].Account_Email__c,
+	name: payload[0].Name,
+	phone: payload[0].Phone,
+	shippingAddress: {
+		address1: payload[0].ShippingStreet,
+		city: payload[0].ShippingCity,
+		country: payload[0].ShippingCountry,
+		postalCode: payload[0].ShippingPostalCode,
+		state: payload[0].ShippingState
+	},
+	billingAddress: {
+		address1: payload[0].BillingStreet,
+		city: payload[0].BillingCity,
+		country: payload[0].BillingCountry,
+		postalCode: payload[0].BillingPostalCode,
+		state: payload[0].BillingState
+	}
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\customer:api-customer-config">
+        <choice doc:name="Request Contains Email" doc:id="0d5bdd55-7ef7-49ec-8d5c-530c7447d5f8">
+            <when expression="#[attributes.queryParams.email != null]">
+                <salesforce:query-all doc:name="Query Salesforce by Email" doc:id="c9f6a120-193a-413c-a530-bc002dc38adb" config-ref="Salesforce_Config">
+                    <reconnect-forever />
+                    <salesforce:salesforce-query><![CDATA[SELECT AccountNumber, Account_Email__c, Name, Phone, ShippingStreet, ShippingCity, ShippingCountry, ShippingPostalCode, ShippingState, BillingStreet, BillingCity, BillingCountry, BillingPostalCode, Active__c, Id, IsDeleted FROM Account
+WHERE IsDeleted=false AND Account_Email__c=':email'
+LIMIT :limit OFFSET :offset]]></salesforce:salesforce-query>
+                    <salesforce:parameters><![CDATA[#[output application/java
+---
+{
+	"offset" : attributes.queryParams.offset,
+	"email" : attributes.queryParams.email,
+	"limit" : attributes.queryParams.maxResults
+}]]]></salesforce:parameters>
+                </salesforce:query-all>
+            </when>
+            <otherwise>
+                <salesforce:query-all doc:name="Query Salesforce" doc:id="43fd8f29-caa8-4f34-9e4d-e32c54ffec69" config-ref="Salesforce_Config">
+                    <reconnect-forever />
+                    <salesforce:salesforce-query>SELECT AccountNumber, Account_Email__c, Name, Phone, ShippingStreet, ShippingCity, ShippingCountry, ShippingPostalCode, ShippingState, BillingStreet, BillingCity, BillingCountry, BillingPostalCode, Active__c, Id, IsDeleted FROM Account
+WHERE IsDeleted=false LIMIT :limit OFFSET :offset</salesforce:salesforce-query>
+                    <salesforce:parameters><![CDATA[#[output applicaton/java
+---
+{
+	"limit" : attributes.queryParams.maxResults,
+	"offset" : attributes.queryParams.offset
+}]]]></salesforce:parameters>
+                </salesforce:query-all>
+            </otherwise>
+        </choice>
+        <ee:transform xsi:schemaLocation=" http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd" doc:name="SFDC Accounts to JSon" doc:id="e3daf36e-41b3-43c8-893d-e3ef86177c16">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload map {
+	id: $.AccountNumber default $.Id,
+	email: $.Account_Email__c,
+	name: $.Name,
+	phone: $.Phone,
+	shippingAddress: {
+		address1: $.ShippingStreet,
+		city: $.ShippingCity,
+		country: $.ShippingCountry,
+		postalCode: $.ShippingPostalCode,
+		state: $.ShippingState
+	},
+	billingAddress: {
+		address1: $.BillingStreet,
+		city: $.BillingCity,
+		country: $.BillingCountry,
+		postalCode: $.BillingPostalCode,
+		state: $.BillingState
+	}
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\customer:application\json:api-customer-config">
+        <salesforce:create type="Account" doc:name="Create Account" doc:id="c4179dc1-aa10-479f-a74b-ddd097245274" config-ref="Salesforce_Config" >
+			<salesforce:records ><![CDATA[#[%dw 2.0
+output application/java
+---
+[{
+	Name: payload.name,
+	BillingStreet: payload.billingAddress.address1,
+	BillingCity: payload.billingAddress.city,
+	BillingState: payload.billingAddress.state,
+	BillingPostalCode: payload.billingAddress.postalCode,
+	BillingCountry: payload.billingAddress.country,
+	ShippingStreet: payload.shippingAddress.address1,
+	ShippingCity: payload.shippingAddress.city,
+	ShippingState: payload.shippingAddress.state,
+	ShippingPostalCode: payload.shippingAddress.postalCode,
+	ShippingCountry: payload.shippingAddress.country,
+	Phone: payload.phone,
+	AccountNumber: uuid(),
+	Account_Email__c: payload.email
+}]]]]></salesforce:records>
+		</salesforce:create>
+        <try doc:name="Try" doc:id="fd27f5a2-40bd-40be-b6d4-d692257c13d2">
+            <validation:is-true doc:name="Validate Response" doc:id="d6de91d3-9c8d-4f58-802b-adf10bdd6028" expression="#[payload.items[0].payload.success == true]" message="Account Creation was Unsuccessful" />
+            <error-handler>
+                <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="7ca932de-9266-4d3c-8e58-d5db7bdce546" type="VALIDATION:INVALID_BOOLEAN">
+                    <logger level="ERROR" doc:name="Logger" doc:id="7ebc9466-1ba4-4916-9ac8-ed59fe5c90e1" message="#[output application/json --- error]" />
+                    <raise-error doc:name="Raise error" doc:id="f96c0326-7a9e-4018-bc6b-22a28a58714c" type="APP:CONFLICT" description="#[error.description]" />
+                </on-error-propagate>
+            </error-handler>
+        </try>
+        <salesforce:query doc:name="Get Account Detail" doc:id="1f1c0a2c-8b6a-46cb-97cb-6c0faf93f25d" config-ref="Salesforce_Config">
+            <salesforce:salesforce-query><![CDATA[SELECT AccountNumber,Name
+FROM Account
+WHERE Id=':id']]></salesforce:salesforce-query>
+            <salesforce:parameters><![CDATA[#[output application/java
+---
+{
+	"id" : payload.items[0].payload.id
+}]]]></salesforce:parameters>
+        </salesforce:query>
+        <ee:transform doc:name="SFDC Account Detail to JSON" doc:id="dd5e8b9a-f67c-43c0-9719-4190496dce5b">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	id: payload[0].AccountNumber,
+	name: payload[0].Name
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+</mule>

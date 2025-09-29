@@ -1,0 +1,31 @@
+{
+  "configs": [
+    "customer-api.xml"
+  ],
+  "secureProperties": [
+    "sfdc.password",
+    "sfdc.securityToken"
+  ],
+  "supportedJavaVersions": [],
+  "redeploymentEnabled": true,
+  "name": "55434ff8-81ad-4df3-8d6f-2a31494f435b:customer-api:1.0.0",
+  "minMuleVersion": "4.3.0",
+  "requiredProduct": "MULE_EE",
+  "classLoaderModelLoaderDescriptor": {
+    "id": "mule",
+    "attributes": {
+      "exportedPackages": [],
+      "exportedResources": [
+        "log4j2.xml",
+        "configuration/config.yaml",
+        "customer-api.xml",
+        "application-types.xml",
+        "mule-artifact.properties"
+      ]
+    }
+  },
+  "bundleDescriptorLoader": {
+    "id": "mule",
+    "attributes": {}
+  }
+}

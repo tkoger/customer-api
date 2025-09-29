@@ -1,0 +1,20 @@
+{
+  "id": "1f79cfdf-788e-4b78-855c-84f31d5508c0",
+  "email": "matias.suarez@mulesoft.com",
+  "name": "matias suarez",
+  "phone": "5555555",
+  "shippingAddress": {
+    "address1": null,
+    "city": null,
+    "country": null,
+    "postalCode": null,
+    "state": null
+  },
+  "billingAddress": {
+    "address1": null,
+    "city": null,
+    "country": null,
+    "postalCode": null,
+    "state": null
+  }
+}
